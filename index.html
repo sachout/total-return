@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparateur de total return</title>
+<script>try{var t=localStorage.getItem("tr_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+:root{color-scheme:light;--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#66707f;--bd:#e2e6ec;--ac:#2563eb;--up:#0f9d58;--dn:#d93025;--act:#e5e7eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1116;--card:#171b22;--tx:#e8ebf0;--mut:#8b94a3;--bd:#262c36;--ac:#6ea0ff;--up:#34c77b;--dn:#ff6b60;--act:#2a303b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1116;--card:#171b22;--tx:#e8ebf0;--mut:#8b94a3;--bd:#262c36;--ac:#6ea0ff;--up:#34c77b;--dn:#ff6b60;--act:#2a303b}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:0 0 14px;padding-bottom:10px;border-bottom:3px solid var(--ac);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.th{font-size:13px;padding:6px 12px;font-weight:500}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input[type=text]{flex:1;min-width:200px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+select,button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:9px 14px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid;border-radius:6px;padding:3px 8px;background:var(--card);font-weight:700;font-size:14px}
+.chip button{border:0;background:none;padding:0 2px;color:var(--tx);font-size:16px;line-height:1}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-bottom:16px;overflow:hidden;min-width:0}
+.tabs{display:flex;align-items:center;gap:2px;padding:8px 10px;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:6px 9px;font-weight:600}
+.tabs button.on{background:var(--act);border-radius:6px}
+.tabs .sp{flex:1}.tabs .dl{border:1px solid var(--bd);font-weight:500}
+.ct{text-align:center;font-size:19px;font-weight:700;margin:12px 0 2px}
+#chart{position:relative;padding:0 6px 8px}
+#chart svg{width:100%;height:auto;display:block;touch-action:pan-y;color:var(--mut)}
+.tip{position:absolute;top:10px;pointer-events:none;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap;z-index:2}
+.tip b{display:block;margin-bottom:4px;color:var(--mut);font-weight:600}
+.tip div{display:flex;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.msg{padding:10px 12px;border-radius:8px;background:var(--card);border:1px solid var(--bd);color:var(--mut);margin:0 0 12px;font-size:14px}
+.msg a{color:var(--ac)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600}
+td.v{font-variant-numeric:tabular-nums;font-weight:600}
+.nm{font-weight:700}.nm small{display:block;color:var(--mut);font-weight:400;font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.sim{gap:16px}.sim label{display:flex;gap:6px;align-items:center;font-size:14px}
+.sim input[type=number]{width:120px;padding:7px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);font:inherit}
+.note{font-size:12.5px;color:var(--mut);margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span>Comparateur de total return <small style="font-size:12px;color:var(--mut);font-weight:400">v6 · Yahoo en direct</small></span><button id="theme" class="th" type="button"></button></h1>
+  <div class="bar">
+    <input id="tin" type="text" list="dl" placeholder="Tape un ticker ou un nom (ex. VOO, HEQL, CW8.PA) puis Entrée" autocomplete="off" autocapitalize="characters">
+    <datalist id="dl"></datalist>
+    <button id="addb" type="button">Ajouter</button>
+    <select id="mode"><option value="tr">Total Return (%)</option><option value="px">Prix (%)</option></select>
+  </div>
+  <p class="note" id="hint"></p>
+  <div class="chips" id="chips"></div>
+  <div id="status"></div>
+  <div class="panel">
+    <div class="tabs" id="tabs"></div>
+    <div class="ct" id="ctitle">Total Return (%)</div>
+    <div id="chart"></div>
+  </div>
+  <div class="panel"><div class="scroll"><table id="tbl"></table></div></div>
+  <div class="panel"><div class="tabs sim"><b>Simulateur</b>
+    <label>Montant investi <input id="amt" type="number" min="1" step="100" inputmode="decimal"> $</label>
+    <label>Durée <select id="yrs"><option value="1">1 an</option><option value="2">2 ans</option><option value="3">3 ans</option><option value="5">5 ans</option><option value="10">10 ans</option><option value="15">15 ans</option><option value="20">20 ans</option><option value="MAX">Maximum</option></select></label>
+    <label>Dividendes réinvestis <input id="rpall" type="number" min="0" max="100" step="5" value="100"> % <button id="rpbtn" type="button">Appliquer à tous</button></label></div>
+    <div class="scroll"><table id="simtbl"></table></div></div>
+  <p class="note" id="simnote"></p>
+  <p class="note" id="meth"></p>
+</div>
+<script>
+(function(){
+var RANGES=["1M","3M","6M","YTD","1Y","3Y","5Y","10Y","MAX"],P=["1M","3M","6M","YTD","1Y","3Y","5Y"];
+var COLORS=["#2563eb","#e8590c","#7c3aed","#166534","#dc2626","#0e7490","#eab308","#c58b6a","#6b7280","#7c4a03","#14b8a6","#db2777"];
+var YR=31557600000,$=function(i){return document.getElementById(i)};
+var avail={},data={},tickers=[],rng="1Y",mode="tr",updated="";
+var q=new URLSearchParams(location.search);
+if(q.get("r")&&RANGES.indexOf(q.get("r"))>=0)rng=q.get("r");
+if(q.get("m")==="px")mode="px";
+var amt=+q.get("a")>0?+q.get("a"):10000,yrs=["1","2","3","5","10","15","20","MAX"].indexOf(q.get("y"))>=0?q.get("y"):"5";
+var rp={};(q.get("rp")||"").split(",").forEach(function(x){var a=x.split(":"),v=+a[1];if(a[0]&&a[1]!==undefined&&v>=0&&v<=100)rp[a[0].toUpperCase()]=v});
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(v){if(v==null||isNaN(v))return "—";return (v>0?"+":"")+v.toFixed(2).replace(".",",")+" %"}
+function col(t){return COLORS[tickers.indexOf(t)%COLORS.length]}
+function sync(){try{var u=new URL(location.href);u.searchParams.set("t",tickers.join(","));u.searchParams.set("r",rng);u.searchParams.set("m",mode);u.searchParams.set("a",amt);u.searchParams.set("y",yrs);var rs=Object.keys(rp).filter(function(k){return rp[k]!==100&&tickers.indexOf(k)>=0}).map(function(k){return k+":"+rp[k]}).join(",");if(rs)u.searchParams.set("rp",rs);else u.searchParams.delete("rp");history.replaceState(null,"",u)}catch(e){}}
+function editLink(){var h=location.hostname,m=h.match(/^(.+)\.github\.io$/),r=location.pathname.split("/")[1];return m&&r?"https://github.com/"+m[1]+"/"+r+"/edit/main/tickers.txt":null}
+
+function drawChips(){var c=$("chips");c.innerHTML="";tickers.forEach(function(t){
+ var d=document.createElement("span");d.className="chip";d.style.borderColor=col(t);d.textContent=t;
+ var b=document.createElement("button");b.textContent="×";b.setAttribute("aria-label","Retirer "+t);
+ b.onclick=function(){tickers=tickers.filter(function(x){return x!==t});sync();drawChips();render()};d.appendChild(b);c.appendChild(d)})}
+function drawTabs(){var t=$("tabs");t.innerHTML="";RANGES.forEach(function(k){var b=document.createElement("button");b.textContent=k;b.className=k===rng?"on":"";
+ b.onclick=function(){rng=k;sync();drawTabs();render()};t.appendChild(b)});
+ var sp=document.createElement("span");sp.className="sp";t.appendChild(sp);
+ var d=document.createElement("button");d.className="dl";d.textContent="Télécharger";d.onclick=download;t.appendChild(d)}
+$("mode").value=mode;$("mode").onchange=function(){mode=$("mode").value;sync();render()};
+
+var API="";try{API=q.get("api")||localStorage.getItem("tr_api")||""}catch(e){}
+try{if(q.get("api"))localStorage.setItem("tr_api",q.get("api"))}catch(e){}
+function base(){return API.replace(/\/+$/,"")}
+function parseYahoo(j){var r=j&&j.chart&&j.chart.result&&j.chart.result[0];if(!r||!r.timestamp)return null;
+ var c=r.indicators.quote[0].close,a=(r.indicators.adjclose&&r.indicators.adjclose[0]&&r.indicators.adjclose[0].adjclose)||c,px=[],adj=[];
+ r.timestamp.forEach(function(ts,i){if(c[i]==null)return;var d=Math.floor(ts*1000/864e5)*864e5;px.push([d,c[i]]);adj.push([d,a[i]!=null?a[i]:c[i]])});
+ return px.length>1?{px:px,adj:adj,name:r.meta.longName||r.meta.shortName||""}:null}
+var lastErr="";
+async function live(t){var r;
+ try{r=await fetch(base()+"/?s="+encodeURIComponent(t),{cache:"no-cache"})}catch(e){lastErr="le Worker ne répond pas (réseau ou CORS)";return null}
+ if(!r.ok){lastErr="le Worker répond HTTP "+r.status+(r.status===429?" : Yahoo limite les requêtes, réessaie dans quelques minutes":"");return null}
+ try{var d=parseYahoo(await r.json());if(!d)lastErr="Yahoo ne connaît pas ce symbole";return d}catch(e){lastErr="réponse illisible du Worker";return null}}
+async function getData(t){if(data[t])return true;var a=avail[t];lastErr="";
+ try{if(API){var d=await live(t);if(d){data[t]={px:d.px,adj:d.adj};avail[t]={t:t,name:d.name||(a&&a.name)||"",file:a&&a.file};return true}}
+  if(a&&a.file){var r=await fetch("data/"+encodeURIComponent(a.file));if(!r.ok)return false;var j=await r.json();
+   var ms=function(x){return Date.parse(x+"T00:00:00Z")};
+   data[t]={stale:true,px:j.rows.map(function(x){return [ms(x[0]),x[1]]}),adj:j.rows.map(function(x){return [ms(x[0]),x[2]]})};return true}
+  return false}catch(e){return false}}
+function showSetup(miss){var s=$("status");
+ s.innerHTML="<div class=msg>Pour charger n’importe quel ticker, colle ici l’adresse de ton Worker Cloudflare (voir le guide) :<div class=bar style='margin:8px 0 0'><input id=api type=text placeholder='https://yahoo-proxy.xxxx.workers.dev'><button id=apisave>Enregistrer</button></div></div>";
+ $("apisave").onclick=function(){var v=$("api").value.trim();if(!/^https:\/\//.test(v))return;API=v;try{localStorage.setItem("tr_api",v)}catch(e){}s.innerHTML="";add(miss)}}
+async function add(list){var miss=[];
+ for(var i=0;i<list.length;i++){var t=list[i];if(tickers.indexOf(t)>=0||tickers.length>=12)continue;
+  if(await getData(t))tickers.push(t);else miss.push(t)}
+ var s=$("status");
+ if(miss.length&&!API)showSetup(miss);
+ else if(miss.length)s.innerHTML="<div class=msg>"+esc(miss.join(", "))+" : "+esc(lastErr||"introuvable sur Yahoo Finance")+". Essaie le symbole exact (ex. HEQL.TO, CW8.PA).</div>";
+ else{var old=tickers.filter(function(t){return data[t]&&data[t].stale});
+  s.innerHTML=old.length?"<div class=msg>Données de secours (anciennes) pour "+esc(old.join(", "))+" : "+esc(lastErr||"le Worker ne répond pas")+". Les dividendes récents peuvent manquer.</div>":""}
+ sync();drawChips();render()}
+function submitT(){var v=$("tin").value.toUpperCase().split(/[\s,;]+/).filter(Boolean);if(!v.length)return;$("tin").value="";add(v)}
+$("tin").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submitT()}});
+$("addb").onclick=submitT;
+
+function startMs(k){var d=new Date(),y=d.getFullYear();if(k==="MAX")return 0;if(k==="YTD")return Date.UTC(y,0,1);
+ var m={"1M":[0,1],"3M":[0,3],"6M":[0,6],"1Y":[1,0],"3Y":[3,0],"5Y":[5,0],"10Y":[10,0]}[k];return Date.UTC(y-m[0],d.getMonth()-m[1],d.getDate())}
+function series(t,k){var d=data[t];if(!d)return null;k=k||rng;var st=startMs(k),src=mode==="tr"?d.adj:d.px;
+ var pts=src.filter(function(p){return p[0]>=st});if(pts.length<2)return null;var b=pts[0][1];
+ return pts.map(function(p){return [p[0],(p[1]/b-1)*100]})}
+function nice(r){var m=Math.pow(10,Math.floor(Math.log10(r))),n=r/m;return (n<1.5?1:n<3?2:n<7?5:10)*m}
+function dstr(ms,long){return new Date(ms).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:long?"numeric":undefined,timeZone:"UTC"})}
+function at(s,x){var lo=0,hi=s.length-1;if(x<=s[0][0])return s[0][1];while(hi-lo>1){var m=(lo+hi)>>1;if(s[m][0]<=x)lo=m;else hi=m}return s[lo][1]}
+
+function render(){
+ $("ctitle").textContent=mode==="tr"?"Total Return (%)":"Prix (%)";
+ var ss=[];tickers.forEach(function(t){var s=series(t);if(s)ss.push({t:t,s:s,c:col(t)})});
+ var box=$("chart");
+ if(!ss.length){box.innerHTML=tickers.length?"<div class=msg style='margin:10px'>Aucune donnée pour cette période.</div>":"";drawTable();return}
+ var W=Math.max(box.clientWidth-12,300),sm=W<600,H=sm?300:420,L=10,R=sm?74:96,T=14,B=30,pw=W-L-R,ph=H-T-B,lo=0,hi=0,t0=Infinity,t1=0;
+ ss.forEach(function(o){o.s.forEach(function(p){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});t0=Math.min(t0,o.s[0][0]);t1=Math.max(t1,o.s[o.s.length-1][0])});
+ var st=nice((hi-lo)/6||1);lo=Math.floor(lo/st+1e-9)*st;hi=Math.ceil(hi/st-1e-9)*st;if(hi===lo)hi=lo+st;
+ var X=function(t){return L+(t-t0)/(t1-t0||1)*pw},Y=function(v){return T+(hi-v)/(hi-lo)*ph};
+ var g="",v,i;
+ for(v=lo;v<=hi+st/2;v+=st){var z=Math.abs(v)<st/1e3;g+="<line x1='"+L+"' x2='"+(L+pw)+"' y1='"+Y(v)+"' y2='"+Y(v)+"' stroke='"+(z?"var(--mut)":"var(--bd)")+"' stroke-width='"+(z?1.5:1)+"'/><text x='"+(W-6)+"' y='"+(Y(v)+4)+"' text-anchor='end' font-size='12' font-weight='600' fill='currentColor'>"+(v>0?"+":"")+v.toFixed(2)+"%</text>"}
+ for(i=0;i<=6;i++){var tt=t0+(t1-t0)*i/6;g+="<text x='"+X(tt)+"' y='"+(H-8)+"' text-anchor='"+(i===0?"start":i===6?"end":"middle")+"' font-size='12' fill='currentColor'>"+dstr(tt,(t1-t0)>YR)+"</text>"}
+ ss.forEach(function(o){g+="<path d='"+o.s.map(function(p,j){return (j?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)}).join(" ")+"' fill='none' stroke='"+o.c+"' stroke-width='2' stroke-linejoin='round'/>"});
+ var pl=ss.map(function(o){return {o:o,y:Y(o.s[o.s.length-1][1])}}).sort(function(a,b){return a.y-b.y});
+ for(i=1;i<pl.length;i++)if(pl[i].y-pl[i-1].y<18)pl[i].y=pl[i-1].y+18;
+ pl.forEach(function(p){var val=p.o.s[p.o.s.length-1][1];g+="<rect x='"+(L+pw+4)+"' y='"+(p.y-9)+"' width='"+(R-6)+"' height='18' rx='4' fill='"+p.o.c+"'/><text x='"+(L+pw+4+(R-6)/2)+"' y='"+(p.y+4)+"' text-anchor='middle' font-size='11.5' font-weight='700' fill='#fff'>"+(val>0?"+":"")+val.toFixed(2)+"%</text>"});
+ g+="<line id='vl' y1='"+T+"' y2='"+(T+ph)+"' stroke='var(--mut)' visibility='hidden'/><rect id='hv' x='"+L+"' y='"+T+"' width='"+pw+"' height='"+ph+"' fill='transparent'/>";
+ box.innerHTML="<svg viewBox='0 0 "+W+" "+H+"' role='img' aria-label='Graphique de performance'>"+g+"</svg><div class='tip' id='tip' hidden></div>";
+ var svg=box.querySelector("svg"),vl=$("vl"),tip=$("tip");
+ function mv(e){var r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,x=t0+Math.min(Math.max((px-L)/pw,0),1)*(t1-t0);
+  vl.setAttribute("x1",X(x));vl.setAttribute("x2",X(x));vl.setAttribute("visibility","visible");
+  var rows=ss.map(function(o){return {t:o.t,c:o.c,v:at(o.s,x)}}).sort(function(a,b){return b.v-a.v});
+  tip.innerHTML="<b>"+dstr(x,true)+"</b>"+rows.map(function(o){return "<div><span><i style='background:"+o.c+";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px'></i>"+esc(o.t)+"</span><span class='"+(o.v>=0?"up":"dn")+"'>"+fmt(o.v)+"</span></div>"}).join("");
+  tip.hidden=false;var f=px/W;tip.style.left=f>.55?"auto":(f*100+2)+"%";tip.style.right=f>.55?((1-f)*100+8)+"%":"auto"}
+ var hv=$("hv");hv.addEventListener("pointermove",mv);hv.addEventListener("pointerdown",mv);
+ hv.addEventListener("pointerleave",function(){vl.setAttribute("visibility","hidden");tip.hidden=true});
+ drawTable()}
+
+function drawTable(){drawSim();
+ var h="<tr><th>Titre</th>"+P.map(function(k){return "<th>"+k+"</th>"}).join("")+"</tr>";
+ tickers.forEach(function(t){if(!data[t])return;
+  h+="<tr><td class=nm style='border-left:4px solid "+col(t)+"'>"+esc(t)+"<small>"+esc((avail[t]&&avail[t].name)||"")+"</small></td>"+P.map(function(k){var s=series(t,k),v=s?s[s.length-1][1]:null;
+   return v==null?"<td class=v>—</td>":"<td class='v "+(v>=0?"up":"dn")+"'>"+fmt(v)+"</td>"}).join("")+"</tr>"});
+ $("tbl").innerHTML=tickers.length?h:"";
+ $("meth").textContent=(mode==="tr"?"Total return réel : cours ajustés des dividendes réinvestis (Yahoo Finance). ":"Prix uniquement, dividendes non inclus (Yahoo Finance). ")+(updated?"Données mises à jour le "+new Date(updated).toLocaleString("fr-FR")+".":"")}
+
+function download(){var ss=tickers.map(function(t){return {t:t,s:series(t)}}).filter(function(o){return o.s});if(!ss.length)return;
+ var dates={};ss.forEach(function(o){o.s.forEach(function(p){dates[p[0]]=1})});
+ var ds=Object.keys(dates).map(Number).sort(function(a,b){return a-b}),m=ss.map(function(o){var r={};o.s.forEach(function(p){r[p[0]]=p[1]});return r});
+ var csv="date;"+ss.map(function(o){return o.t}).join(";")+"\n"+ds.map(function(d){return new Date(d).toISOString().slice(0,10)+";"+m.map(function(r){return r[d]!=null?r[d].toFixed(3):""}).join(";")}).join("\n");
+ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="total-return-"+rng+".csv";a.click()}
+
+function eff(){var t=document.documentElement.getAttribute("data-theme");return t||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")}
+function themeIcon(){$("theme").textContent=eff()==="dark"?"☀️ Mode clair":"🌙 Mode sombre"}
+$("theme").onclick=function(){var n=eff()==="dark"?"light":"dark";document.documentElement.setAttribute("data-theme",n);try{localStorage.setItem("tr_theme",n)}catch(e){}themeIcon();render()};
+themeIcon();
+function fmoney(v){return Math.round(v).toLocaleString("fr-FR")+" $"}
+function simStart(){var n=new Date();return yrs==="MAX"?0:Date.UTC(n.getFullYear()-(+yrs),n.getMonth(),n.getDate())}
+function simCalc(t){var d=data[t];if(!d)return null;var px=d.px,adj=d.adj,st=simStart(),i=0;
+ while(i<px.length&&px[i][0]<st)i++;if(i>=px.length-1)return null;
+ var P0=px[i][1],Pe=px[px.length-1][1],yy=(px[px.length-1][0]-px[i][0])/YR,N=1,cash=0,ld=0,ly=0;
+ if(mode==="tr"){var p=(rp[t]!=null?rp[t]:100)/100,rPrev=adj[i][1]/px[i][1];
+  for(var k=i+1;k<px.length;k++){var r=adj[k][1]/px[k][1],y=1-rPrev/r;
+   if(y>0.0008&&y<0.6){cash+=(1-p)*N*y*px[k-1][1];N*=1+p*y/(1-y);ld=px[k][0];ly=y}
+   rPrev=r}}
+ var f=(N*Pe+cash)/P0;
+ return {t:t,name:(avail[t]&&avail[t].name)||"",ld:ld,ly:ly,f:f,val:amt*f,gain:amt*(f-1),pct:(f-1)*100,cagr:yy>=1?(Math.pow(f,1/yy)-1)*100:null,cash:amt*cash/P0,yy:yy,since:px[i][0],short:yrs!=="MAX"&&(px[i][0]-st)/864e5>20}}
+function cellsOf(r){return [fmoney(r.val),fmoney(r.cash),(r.gain>0?"+":"")+fmoney(r.gain),fmt(r.pct),r.cagr!=null?fmt(r.cagr):"—"]}
+function clsOf(r){return ["v","v","v "+(r.gain>=0?"up":"dn"),"v "+(r.pct>=0?"up":"dn"),"v "+(r.cagr!=null&&r.cagr<0?"dn":"up")]}
+function drawSim(){var rows=[];tickers.forEach(function(t){var r=simCalc(t);if(r)rows.push(r)});
+ rows.sort(function(x,y){return y.val-x.val});
+ var h="<tr><th>Titre</th><th>Dividendes réinvestis</th><th>Valeur finale</th><th>Dividendes encaissés</th><th>Gain</th><th>Rendement</th><th>Par an</th></tr>";
+ rows.forEach(function(r){var c=cellsOf(r),k=clsOf(r),pv=rp[r.t]!=null?rp[r.t]:100;
+  h+="<tr data-t='"+esc(r.t)+"'><td class=nm style='border-left:4px solid "+col(r.t)+"'>"+esc(r.t)+"<small>"+esc((r.short?"depuis le "+dstr(r.since,true)+" ("+r.yy.toFixed(1).replace(".",",")+" ans)":r.name)+(r.ld?" · dernier dividende "+dstr(r.ld,true)+" ("+(r.ly*100).toFixed(2).replace(".",",")+" %)":""))+"</small></td>"+
+  "<td class=v><input type=number class=rp min=0 max=100 step=5 value='"+pv+"' "+(mode==="tr"?"":"disabled")+"> %</td>"+
+  c.map(function(x,i){return "<td class='out "+k[i]+"'>"+x+"</td>"}).join("")+"</tr>"});
+ $("simtbl").innerHTML=rows.length?h:"";
+ [].forEach.call($("simtbl").querySelectorAll("input.rp"),function(inp){inp.oninput=function(){
+  var tr=inp.closest("tr"),t=tr.getAttribute("data-t"),v=+inp.value;if(inp.value===""||isNaN(v))return;
+  rp[t]=Math.min(Math.max(v,0),100);sync();var r=simCalc(t);if(!r)return;
+  var tds=tr.querySelectorAll("td.out"),c=cellsOf(r),k=clsOf(r);for(var i=0;i<tds.length;i++){tds[i].textContent=c[i];tds[i].className="out "+k[i]}}});
+ $("simnote").textContent=rows.length?"Simulation d’un investissement unique de "+fmoney(amt)+(yrs==="MAX"?" depuis le début de l’historique":" il y a "+yrs+(yrs==="1"?" an":" ans"))+". "+(mode==="tr"?"La part de dividende réinvestie rachète des parts le jour du détachement ; le reste est encaissé en espèces, sans intérêt. Les dividendes sont reconstitués à partir des cours ajustés de Yahoo. ":"Mode Prix : dividendes non inclus. ")+"Sans frais ni impôts, dans la devise de chaque titre. Les performances passées ne garantissent pas les résultats futurs.":""}
+$("amt").value=amt;$("yrs").value=yrs;
+$("amt").oninput=function(){var v=+$("amt").value;if(v>0){amt=v;sync();drawSim()}};
+$("yrs").onchange=function(){yrs=$("yrs").value;sync();drawSim()};
+$("rpbtn").onclick=function(){var v=+$("rpall").value;if($("rpall").value===""||isNaN(v))return;v=Math.min(Math.max(v,0),100);tickers.forEach(function(t){rp[t]=v});sync();drawSim()};
+var rt;window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(render,150)});
+drawTabs();
+var st;$("tin").addEventListener("input",function(){clearTimeout(st);var v=$("tin").value.trim();if(!API||v.length<2)return;
+ st=setTimeout(async function(){try{var r=await fetch(base()+"/?q="+encodeURIComponent(v),{cache:"no-cache"});if(!r.ok)throw r.status;var j=await r.json();$("hint").textContent="";
+  $("dl").innerHTML=(j.quotes||[]).filter(function(x){return x.symbol}).map(function(x){return "<option value='"+esc(x.symbol)+"'>"+esc((x.shortname||x.longname||"")+" · "+(x.exchDisp||""))+"</option>"}).join("")}catch(e){$("hint").textContent="Suggestions indisponibles"+(typeof e==="number"?" (le Worker répond HTTP "+e+")":"")+". Tape le symbole exact puis Entrée."}},300)});
+fetch("data/index.json").then(function(r){return r.ok?r.json():{tickers:[]}}).catch(function(){return {tickers:[]}}).then(function(j){
+ updated=j.updated||"";(j.tickers||[]).forEach(function(x){avail[x.t]=x});
+ $("dl").innerHTML=(j.tickers||[]).map(function(x){return "<option value='"+esc(x.t)+"'>"+esc(x.name||"")+"</option>"}).join("");
+ var want=(q.get("t")||"").toUpperCase().split(",").filter(Boolean);
+ if(!want.length)want=(j.tickers||[]).slice(0,3).map(function(x){return x.t});
+ if(!want.length)want=["VOO","QQQ","SMH"];
+ return add(want)});
+})();
+</script>
+</body>
+</html>
